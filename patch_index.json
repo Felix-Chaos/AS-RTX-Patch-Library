@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-10-22T13:17:29.833Z",
+  "updated": "2026-11-17T15:03:41.123Z",
   "entries": [
     {
       "slug": "as-1-10-1-p1-0",
@@ -314,6 +314,36 @@
           "url": "https://github.com/Felix-Chaos/AS-RTX-Patch-Library/releases/download/patch-library/as-1-11-p1-5-decrypted.vcdiff",
           "sha256": "234a342cf9264b966cf3b21ee4bee9e1fb553bc5f7f3acedadef897d90e99585",
           "size": 3383338
+        }
+      }
+    },
+    {
+      "slug": "as-1-13-p0-1",
+      "folder_name": "Actions & Stuff for RTX 1.13 V0.1",
+      "packVersion": "v1.13",
+      "patchVersion": "0.1",
+      "beta": true,
+      "hotpatch": true,
+      "basedOn": "v1.11",
+      "marketplace_pack_stats": {
+        "v1": {
+          "files": 1151,
+          "dirs": 47
+        }
+      },
+      "stats": {
+        "files": 1151,
+        "dirs": 47
+      },
+      "validation": {
+        "logo_hash": "fc16349c69905251070292252658fa98e6640a7268bae434a4ccc93059f05f78",
+        "has_lang_file": true
+      },
+      "patches": {
+        "encrypted": {
+          "url": "https://raw.githubusercontent.com/Felix-Chaos/AS-RTX-Patch-Library/main/Patches/Actions%20%26%20Stuff%20for%20RTX%201.13%20V0.1/encrypted.vcdiff",
+          "sha256": "2dcde7d39dc395be307e9594810efc454abc63ab778878d47ba14d8758f60f39",
+          "size": 64525483
         }
       }
     }

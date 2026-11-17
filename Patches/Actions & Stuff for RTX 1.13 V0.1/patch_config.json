@@ -1,0 +1,17 @@
+{
+    "packVersion": "v1.13",
+    "patchVersion": "0.1",
+    "marketplace_pack_stats": {
+        "v1": {
+            "files": 1151,
+            "dirs": 47
+        }
+    },
+    "validation": {
+        "logo_hash": "fc16349c69905251070292252658fa98e6640a7268bae434a4ccc93059f05f78",
+        "has_lang_file": true
+    },
+    "hotpatch": true,
+    "basedOn": "v1.11",
+    "beta": true
+}
