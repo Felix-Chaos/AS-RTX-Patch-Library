@@ -9,7 +9,8 @@
     },
     "validation": {
         "logo_hash": "fc16349c69905251070292252658fa98e6640a7268bae434a4ccc93059f05f78",
-        "has_lang_file": true
+        "has_lang_file": true,
+        "manifest_version": "1.1.69"
     },
     "hotpatch": true,
     "basedOn": "v1.11",
