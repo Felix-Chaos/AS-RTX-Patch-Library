@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-11-30T23:22:48.109Z",
+  "updated": "2026-11-30T23:31:12.035Z",
   "entries": [
     {
       "slug": "as-1-10-1-p1-0",
@@ -322,7 +322,7 @@
       "folder_name": "Actions & Stuff for RTX 1.13.0 V1.0",
       "packVersion": "v1.13.0",
       "patchVersion": "1.0",
-      "beta": false,
+      "beta": true,
       "hotpatch": false,
       "basedOn": null,
       "marketplace_pack_stats": {
