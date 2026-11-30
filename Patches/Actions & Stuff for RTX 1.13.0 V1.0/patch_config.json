@@ -12,5 +12,7 @@
         "has_lang_file": true,
         "manifest_version": "1.1.69"
     },
-    "beta": true
+    "beta": true,
+    "notes": "1.13 Patch Beta\n- harness fix reverted [lagging]\n- backrooms prop might not work",
+    "creator": "J4vl3r6003"
 }

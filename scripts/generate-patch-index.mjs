@@ -73,10 +73,19 @@ function flattenStats(mp) {
  * flag, a 0.x patch version counts as beta and 1.0 and up as a release, so set
  * `"beta": false` to release a 0.x patch or `"beta": true` to hold back a 1.x one.
  */
-function isBeta(cfg) {
-  if (typeof cfg.beta === "boolean") return cfg.beta;
-  return /^v?0(\.|$)/i.test(String(cfg.patchVersion));
+/** "alpha", "beta" or "stable". An explicit channel wins, then the beta flag, then 0.x = beta. */
+function channelOf(cfg) {
+  if (["alpha", "beta", "stable"].includes(cfg.channel)) return cfg.channel;
+  if (typeof cfg.beta === "boolean") return cfg.beta ? "beta" : "stable";
+  return /^v?0(\.|$)/i.test(String(cfg.patchVersion)) ? "beta" : "stable";
 }
+
+// An alpha is not a release either, so older readers of `beta` hold it back too.
+function isBeta(cfg) {
+  return channelOf(cfg) !== "stable";
+}
+
+const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 function sha256File(file) {
   return new Promise((resolve, reject) => {
@@ -147,6 +156,10 @@ async function buildEntries() {
       packVersion: cfg.packVersion,
       patchVersion: cfg.patchVersion,
       beta: isBeta(cfg),
+      channel: channelOf(cfg),
+      // What changed and known issues, from the Patch Library pull request.
+      notes: text(cfg.notes),
+      creator: text(cfg.creator),
       // A hotpatch carries the RTX work of an older A&S version (basedOn) over to this one.
       hotpatch: cfg.hotpatch === true,
       basedOn: cfg.hotpatch === true && cfg.basedOn ? String(cfg.basedOn) : null,

@@ -45,6 +45,16 @@ release. Set `"beta": false` to release a `0.x` patch early, or `"beta": true` t
 one. To promote a beta, change the field and push: the catalogue updates without re-uploading the
 patch. The website and the Discord bot show and announce patches by this field.
 
+For an early test build, set `"channel": "alpha"` instead (`"beta"` and `"stable"` work too). The
+catalogue then has `"channel": "alpha"`, and `beta` stays `true` so readers that only know `beta`
+hold it back as well.
+
+### Notes
+
+`"notes"` in `patch_config.json` is what changed and known issues, and `"creator"` who made the
+patch. Publishing from the patcher fills both from the pull request form. They go into the
+catalogue and the Discord announcement.
+
 ### Hotpatches
 
 A hotpatch is a patch for a new A&S version made from the RTX patch of an older one, so content new
