@@ -36,6 +36,14 @@ const MANIFEST = path.join(ROOT, "patch_index.json");
 const STAGING = path.join(ROOT, ".release-staging");
 const VARIANTS = ["encrypted", "decrypted"];
 const SCHEMA_VERSION = 1;
+// Pack variants: one A&S revision can reach players in more than one on-disk
+// shape (e.g. the optimised __brarchive layout vs. loose files), and xdelta
+// needs the exact source. Every key of marketplace_pack_stats is a variant;
+// "v1" (or the first key) is the default and uses encrypted.vcdiff, any other
+// key <id> ships its own encrypted.<id>.vcdiff. Decrypted (zip) mode is not
+// affected: it normalises the pack first, so decrypted.vcdiff is shared.
+const VARIANT_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const DEFAULT_VARIANT = "v1";
 
 const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
@@ -65,8 +73,46 @@ function flattenStats(mp) {
   if (!mp || typeof mp !== "object") return null;
   if (mp.v1) return mp.v1;
   if (mp.stats) return mp.stats;
+  const keys = Object.keys(mp);
+  if (keys.length && keys.every((k) => mp[k] && typeof mp[k] === "object")) return mp[keys[0]];
   return mp;
 }
+
+/**
+ * The variants named in marketplace_pack_stats, default first.
+ * Legacy shapes ({files, dirs} directly, or {stats: {...}}) are one default variant.
+ */
+function variantsOf(name, mp) {
+  if (!mp || typeof mp !== "object") return [];
+  if (typeof mp.files === "number" || typeof mp.dirs === "number") return [{ id: DEFAULT_VARIANT, ...mp }];
+  if (mp.stats && typeof mp.stats === "object" && Object.keys(mp).length === 1) {
+    return [{ id: DEFAULT_VARIANT, ...mp.stats }];
+  }
+  const ids = Object.keys(mp);
+  const def = ids.includes(DEFAULT_VARIANT) ? DEFAULT_VARIANT : ids[0];
+  const out = [];
+  for (const id of [def, ...ids.filter((k) => k !== def)]) {
+    const v = mp[id];
+    if (!VARIANT_ID.test(id)) die(`"${name}": pack variant id "${id}" must match ${VARIANT_ID}`);
+    if (!v || typeof v !== "object" || !Number.isInteger(v.files) || !Number.isInteger(v.dirs) || v.files <= 0 || v.dirs <= 0) {
+      die(`"${name}": pack variant "${id}" needs positive integer "files" and "dirs"`);
+    }
+    out.push({ id, files: v.files, dirs: v.dirs, label: text(v.label) });
+  }
+  // The patchers pick a variant by file count (+-5) and exact dir count, so two
+  // variants that both fit the same pack would make the choice a coin toss.
+  for (let i = 0; i < out.length; i++) {
+    for (let j = i + 1; j < out.length; j++) {
+      if (out[i].dirs === out[j].dirs && Math.abs(out[i].files - out[j].files) <= 5) {
+        die(`"${name}": pack variants "${out[i].id}" and "${out[j].id}" cannot be told apart (same dirs, files within 5)`);
+      }
+    }
+  }
+  return out;
+}
+
+const variantFile = (id, isDefault) => (isDefault ? "encrypted.vcdiff" : `encrypted.${id}.vcdiff`);
+const variantAsset = (slug, id, isDefault) => (isDefault ? `${slug}-encrypted.vcdiff` : `${slug}-${id}-encrypted.vcdiff`);
 
 /**
  * A patch is beta when its patch_config.json says `"beta": true`. Without the
@@ -150,6 +196,31 @@ async function buildEntries() {
       };
     }
 
+    const variants = variantsOf(d.name, cfg.marketplace_pack_stats);
+    const pack_variants = [];
+    for (const [i, v] of variants.entries()) {
+      const isDefault = i === 0;
+      const file = variantFile(v.id, isDefault);
+      let asset;
+      if (isDefault) {
+        asset = { url: patches.encrypted.url, sha256: patches.encrypted.sha256, size: patches.encrypted.size };
+      } else {
+        const abs = path.join(folder, file);
+        if (!(await exists(abs))) die(`"${d.name}": pack variant "${v.id}" has no ${file}`);
+        const { size } = await fs.stat(abs);
+        if (size === 0) die(`"${d.name}": ${file} is empty`);
+        asset = { url: `${ASSET_BASE}/${variantAsset(slug, v.id, false)}`, sha256: await sha256File(abs), size };
+      }
+      pack_variants.push({ id: v.id, label: v.label, default: isDefault, files: v.files, dirs: v.dirs, file, encrypted: asset });
+    }
+    // A stray encrypted.<id>.vcdiff with no stats entry would never be used.
+    const known = new Set(pack_variants.map((v) => v.file));
+    for (const f of await fs.readdir(folder)) {
+      if (/^encrypted\..+\.vcdiff$/.test(f) && !known.has(f)) {
+        die(`"${d.name}": ${f} has no matching key in marketplace_pack_stats`);
+      }
+    }
+
     entries.push({
       slug,
       folder_name: d.name,
@@ -167,11 +238,32 @@ async function buildEntries() {
       stats: flattenStats(cfg.marketplace_pack_stats),
       validation: cfg.validation ?? null,
       patches,
+      // Every entry lists its variants, a single-variant patch too. patches.encrypted
+      // is always the default variant, so older readers keep working unchanged.
+      pack_variants,
     });
   }
 
   entries.sort((a, b) => a.slug.localeCompare(b.slug));
   return entries;
+}
+
+/** Every release asset an entry needs: [assetName, file in its folder, sha256, size]. */
+function assetsOf(e) {
+  const out = VARIANTS.map((v) => [`${e.slug}-${v}.vcdiff`, `${v}.vcdiff`, e.patches[v].sha256, e.patches[v].size]);
+  for (const pv of e.pack_variants ?? []) {
+    if (pv.default) continue;
+    out.push([variantAsset(e.slug, pv.id, false), pv.file, pv.encrypted.sha256, pv.encrypted.size]);
+  }
+  return out;
+}
+
+function prevSha(prevEntry, assetName) {
+  if (!prevEntry) return null;
+  for (const [name, , sha] of assetsOf({ ...prevEntry, pack_variants: prevEntry.pack_variants ?? [] })) {
+    if (name === assetName) return sha;
+  }
+  return null;
 }
 
 async function loadExisting() {
@@ -220,6 +312,23 @@ async function cmdCheck(entries, existing) {
         console.log(`ok       ${want.slug}/${v}  ${b.sha256.slice(0, 12)}...  ${b.size}`);
       }
     }
+    const wantPv = new Map((want.pack_variants ?? []).map((p) => [p.id, p]));
+    for (const pv of got.pack_variants) {
+      const w = wantPv.get(pv.id);
+      if (!w) {
+        console.error(`MISSING  ${want.slug}/variant ${pv.id}`);
+        bad++;
+      } else if (w.encrypted?.sha256 !== pv.encrypted.sha256 || w.files !== pv.files || w.dirs !== pv.dirs) {
+        console.error(`VARIANT  ${want.slug}/${pv.id} differs from its folder`);
+        bad++;
+      } else if (!pv.default) {
+        console.log(`ok       ${want.slug}/${pv.id}  ${pv.encrypted.sha256.slice(0, 12)}...  ${pv.encrypted.size}`);
+      }
+    }
+    if (wantPv.size > got.pack_variants.length) {
+      console.error(`EXTRA    ${want.slug} - manifest lists variants the folder does not have`);
+      bad++;
+    }
   }
 
   for (const e of entries) {
@@ -236,7 +345,7 @@ async function cmdCheck(entries, existing) {
 async function cmdListOrphans(entries) {
   const assets = await loadAssetNames();
   if (assets === null) die("--list-orphans requires --assets-file");
-  const wanted = new Set(entries.flatMap((e) => VARIANTS.map((v) => `${e.slug}-${v}.vcdiff`)));
+  const wanted = new Set(entries.flatMap((e) => assetsOf(e).map(([name]) => name)));
   for (const name of assets) {
     if (name.endsWith(".vcdiff") && !wanted.has(name)) console.log(name);
   }
@@ -252,17 +361,13 @@ async function cmdGenerate(entries, existing) {
 
   let staged = 0;
   for (const e of entries) {
-    for (const v of VARIANTS) {
-      const assetName = `${e.slug}-${v}.vcdiff`;
-      const unchanged = prev.get(e.slug)?.patches?.[v]?.sha256 === e.patches[v].sha256;
+    for (const [assetName, file, sha, size] of assetsOf(e)) {
+      const unchanged = prevSha(prev.get(e.slug), assetName) === sha;
       const uploaded = assets === null ? unchanged : assets.has(assetName);
       if (unchanged && uploaded) continue;
-      await fs.copyFile(
-        path.join(PATCHES_DIR, e.folder_name, `${v}.vcdiff`),
-        path.join(STAGING, assetName),
-      );
+      await fs.copyFile(path.join(PATCHES_DIR, e.folder_name, file), path.join(STAGING, assetName));
       staged++;
-      console.log(`staged   ${assetName}  (${e.patches[v].size} bytes)`);
+      console.log(`staged   ${assetName}  (${size} bytes)`);
     }
   }
 

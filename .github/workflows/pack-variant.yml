@@ -1,0 +1,131 @@
+name: Pack variant
+
+# Adds, replaces or removes a pack variant of a published patch: a second
+# encrypted .vcdiff for the same A&S version, for players whose premium_cache
+# holds the pack in another on-disk shape (e.g. loose files instead of the
+# optimised __brarchive layout). The patchers pick the variant whose file and
+# folder counts fit the player's pack. See "Pack variants" in README.md.
+#
+# Run it from Actions -> Pack variant -> Run workflow. The .vcdiff comes from a
+# URL (a GitHub release asset, a Discord attachment link, ...). The workflow
+# commits to main and then starts "Publish patches", so the variant is live a
+# minute later.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "add (or replace) / remove"
+        type: choice
+        options: [add, remove]
+        default: add
+      patch_folder:
+        description: 'Patch folder in Patches/, e.g. "Actions & Stuff for RTX 1.13.0 V1.0"'
+        required: true
+        type: string
+      variant_id:
+        description: 'Variant id: lowercase letters, digits, "-" (e.g. "unoptimized")'
+        required: true
+        type: string
+      files:
+        description: "Pack file count (patcher log: Contents: N files)"
+        required: false
+        type: string
+      dirs:
+        description: "Pack folder count (patcher log: ..., N directories)"
+        required: false
+        type: string
+      vcdiff_url:
+        description: "Download URL of the variant's encrypted .vcdiff"
+        required: false
+        type: string
+      sha256:
+        description: "Optional SHA-256 of the .vcdiff, checked after download"
+        required: false
+        type: string
+      label:
+        description: 'Optional label shown to players, e.g. "Unoptimized pack (loose files)"'
+        required: false
+        type: string
+      replace:
+        description: "Overwrite the variant if it already exists"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: publish-patches
+  cancel-in-progress: false
+
+jobs:
+  variant:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ACTION: ${{ inputs.action }}
+      FOLDER: ${{ inputs.patch_folder }}
+      VARIANT: ${{ inputs.variant_id }}
+      FILES: ${{ inputs.files }}
+      DIRS: ${{ inputs.dirs }}
+      URL: ${{ inputs.vcdiff_url }}
+      SHA: ${{ inputs.sha256 }}
+      LABEL: ${{ inputs.label }}
+      REPLACE: ${{ inputs.replace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download the .vcdiff
+        if: inputs.action == 'add'
+        run: |
+          case "$URL" in
+            https://*) ;;
+            *) echo "::error::vcdiff_url must be an https:// URL"; exit 1 ;;
+          esac
+          curl -fL --retry 3 --max-filesize 100000000 -o "$RUNNER_TEMP/variant.vcdiff" "$URL"
+          ls -l "$RUNNER_TEMP/variant.vcdiff"
+
+      - name: Write the variant
+        run: |
+          if [ "$ACTION" = "remove" ]; then
+            node scripts/pack-variant.mjs remove --folder "$FOLDER" --id "$VARIANT"
+          else
+            args=(add --folder "$FOLDER" --id "$VARIANT" --files "$FILES" --dirs "$DIRS" --vcdiff "$RUNNER_TEMP/variant.vcdiff")
+            [ -n "$SHA" ] && args+=(--sha256 "$SHA")
+            [ -n "$LABEL" ] && args+=(--label "$LABEL")
+            [ "$REPLACE" = "true" ] && args+=(--replace)
+            node scripts/pack-variant.mjs "${args[@]}"
+          fi
+
+      # Same validation the publish run does, before anything reaches main.
+      - name: Validate the catalogue
+        run: node scripts/generate-patch-index.mjs && git checkout -- patch_index.json && rm -rf .release-staging
+
+      - name: Commit to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A Patches
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          if [ "$ACTION" = "remove" ]; then
+            git commit -m "Remove pack variant $VARIANT from $FOLDER"
+          else
+            git commit -m "Pack variant $VARIANT for $FOLDER ($FILES files, $DIRS dirs)"
+          fi
+          git push origin HEAD:main
+
+      # A push made with the workflow token starts no other workflow, so the
+      # publish run is started explicitly (workflow_dispatch is the exception).
+      - name: Start Publish patches
+        run: gh workflow run publish-patches.yml --ref main
