@@ -63,6 +63,53 @@ in that A&S version may not have RTX materials yet. Mark it in `patch_config.jso
 The patcher's Create Patch tool writes both when its Hotpatch toggle is on. The catalogue carries
 `hotpatch` and `basedOn` on every entry; the patcher, website and Discord bot label it as a hotpatch.
 
+### Pack variants
+
+Minecraft does not store every copy of the same A&S revision the same way. Since 1.13 (revision
+1.1.69) some players get the optimised layout (`__brarchive`, ~1151 files) and others loose files
+(~20579 files). xdelta needs the exact source, so one patch cannot fit both: the wrong one fails with
+`target window checksum mismatch`.
+
+A patch folder can therefore hold more than one encrypted patch. Every key of
+`marketplace_pack_stats` is a variant; `v1` is the default and uses `encrypted.vcdiff`, any other key
+`<id>` ships `encrypted.<id>.vcdiff`:
+
+```
+Patches/Actions & Stuff for RTX 1.13.0 V1.0/
+  encrypted.vcdiff               default variant (v1)
+  encrypted.unoptimized.vcdiff   variant "unoptimized"
+  decrypted.vcdiff               zip mode, shared by all variants
+  patch_config.json
+```
+
+```json
+"marketplace_pack_stats": {
+    "v1":          { "files": 1151,  "dirs": 47 },
+    "unoptimized": { "files": 20579, "dirs": 180, "label": "Unoptimized pack (loose files)" }
+}
+```
+
+The desktop patcher and the Web Patcher (browser and helper) pick the variant whose counts fit the
+player's pack (files ±5, folders exact) and download only that file. Patchers older than this feature
+only know `v1`. The file and folder counts are in the patcher log (`Contents: N files, M
+directories`). Variant ids are lowercase letters, digits and `-`. CI refuses two variants that would
+fit the same pack, an `encrypted.<id>.vcdiff` without a stats key, and a key without its file.
+
+The catalogue lists every entry's variants in `pack_variants` (default first, with its own `url`,
+`sha256`, `size`, `files`, `dirs`, `label`). `patches.encrypted` stays the default variant. Extra
+variants are uploaded as `<slug>-<id>-encrypted.vcdiff`.
+
+**To add one**, either run **Actions → Pack variant → Run workflow** (patch folder, variant id,
+counts, a download URL for the `.vcdiff`, optional SHA-256 and label). It checks the file, writes it,
+commits to `main` and starts the publish run. Or locally:
+
+```bash
+node scripts/pack-variant.mjs add --folder "Actions & Stuff for RTX 1.13.0 V1.0" --id unoptimized \
+     --files 20579 --dirs 180 --vcdiff path/to/encrypted.vcdiff --label "Unoptimized pack (loose files)"
+node scripts/pack-variant.mjs remove --folder "Actions & Stuff for RTX 1.13.0 V1.0" --id unoptimized
+git add Patches && git commit -m "Pack variant ..." && git push
+```
+
 On every push touching `Patches/`, [`publish-patches.yml`](.github/workflows/publish-patches.yml):
 
 1. computes SHA-256 and size for each `.vcdiff`,
