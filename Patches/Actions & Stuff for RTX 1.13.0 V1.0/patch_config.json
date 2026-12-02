@@ -5,6 +5,11 @@
         "v1": {
             "files": 1151,
             "dirs": 47
+        },
+        "unoptimized": {
+            "files": 20579,
+            "dirs": 180,
+            "label": "Unoptimized pack (loose files)"
         }
     },
     "validation": {
