@@ -1,0 +1,23 @@
+{
+    "packVersion": "v1.13.0",
+    "patchVersion": "1.1",
+    "marketplace_pack_stats": {
+        "v1": {
+            "files": 1151,
+            "dirs": 47
+        },
+        "unoptimized": {
+            "files": 20579,
+            "dirs": 180,
+            "label": "Unoptimized pack (loose files)"
+        }
+    },
+    "validation": {
+        "logo_hash": "fc16349c69905251070292252658fa98e6640a7268bae434a4ccc93059f05f78",
+        "has_lang_file": true,
+        "manifest_version": "1.1.69"
+    },
+    "beta": true,
+    "notes": "1.13 Patch Beta\n- settings RTX does not support are marked red: Armour Shimmer and Costumes off, Tool Enchantment Glint on Vanilla Glint by default\n- own pack version, so the RTX settings show instead of the Marketplace ones\n- harness fix reverted [lagging]\n- backrooms prop might not work",
+    "creator": "J4vl3r6003"
+}
