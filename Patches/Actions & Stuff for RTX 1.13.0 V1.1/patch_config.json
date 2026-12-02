@@ -18,6 +18,6 @@
         "manifest_version": "1.1.69"
     },
     "beta": true,
-    "notes": "1.13 Patch Beta\n- RTX-unsupported settings (Armour Shimmer, Costumes, Tool Enchantment Glint, Enchantment Effect Colour) are greyed out and off by default\n- own pack version, so the RTX settings texts show instead of the Marketplace ones\n- harness fix reverted [lagging]\n- backrooms prop might not work",
+    "notes": "1.13 Patch Beta\n- RTX-unsupported settings (Armour Shimmer, Costumes, Tool Enchantment Glint, Enchantment Effect Colour) are greyed out with a note; Armour Shimmer and Costumes off and Tool Enchantment Glint on Vanilla by default\n- own pack version, so the RTX settings texts show instead of the Marketplace ones\n- harness fix reverted [lagging]\n- backrooms prop might not work",
     "creator": "J4vl3r6003"
 }
