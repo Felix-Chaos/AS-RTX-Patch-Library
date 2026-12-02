@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-02T16:05:10.504Z",
+  "updated": "2026-12-02T18:50:37.105Z",
   "entries": [
     {
       "slug": "as-1-10-1-p1-0",
@@ -547,6 +547,78 @@
             "url": "https://github.com/Felix-Chaos/AS-RTX-Patch-Library/releases/download/patch-library/as-1-13-0-p1-0-unoptimized-encrypted.vcdiff",
             "sha256": "9bf57ca2a8c68e1aa84bae1cd3c0001786882645d871aa004f36f88f04ff0587",
             "size": 86790246
+          }
+        }
+      ]
+    },
+    {
+      "slug": "as-1-13-0-p1-1",
+      "folder_name": "Actions & Stuff for RTX 1.13.0 V1.1",
+      "packVersion": "v1.13.0",
+      "patchVersion": "1.1",
+      "beta": true,
+      "channel": "beta",
+      "notes": "adjusted manifest:\n- adjusted setting description",
+      "creator": "J4vl3r6003",
+      "hotpatch": false,
+      "basedOn": null,
+      "marketplace_pack_stats": {
+        "v1": {
+          "files": 1151,
+          "dirs": 47
+        },
+        "unoptimized": {
+          "files": 20579,
+          "dirs": 180,
+          "label": "Unoptimized pack (loose files)"
+        }
+      },
+      "stats": {
+        "files": 1151,
+        "dirs": 47
+      },
+      "validation": {
+        "logo_hash": "fc16349c69905251070292252658fa98e6640a7268bae434a4ccc93059f05f78",
+        "has_lang_file": true,
+        "manifest_version": "1.1.69"
+      },
+      "patches": {
+        "encrypted": {
+          "url": "https://github.com/Felix-Chaos/AS-RTX-Patch-Library/releases/download/patch-library/as-1-13-0-p1-1-encrypted.vcdiff",
+          "sha256": "27f13bb479c575e37cd7e44e67df7becdab9c6a81756b1de204d54891abfe723",
+          "size": 86731830
+        },
+        "decrypted": {
+          "url": "https://github.com/Felix-Chaos/AS-RTX-Patch-Library/releases/download/patch-library/as-1-13-0-p1-1-decrypted.vcdiff",
+          "sha256": "6fdc6622ec350babeb6d7d292695de267800deaca1e80658fe89cf91baaa1ebf",
+          "size": 11531882
+        }
+      },
+      "pack_variants": [
+        {
+          "id": "v1",
+          "label": null,
+          "default": true,
+          "files": 1151,
+          "dirs": 47,
+          "file": "encrypted.vcdiff",
+          "encrypted": {
+            "url": "https://github.com/Felix-Chaos/AS-RTX-Patch-Library/releases/download/patch-library/as-1-13-0-p1-1-encrypted.vcdiff",
+            "sha256": "27f13bb479c575e37cd7e44e67df7becdab9c6a81756b1de204d54891abfe723",
+            "size": 86731830
+          }
+        },
+        {
+          "id": "unoptimized",
+          "label": "Unoptimized pack (loose files)",
+          "default": false,
+          "files": 20579,
+          "dirs": 180,
+          "file": "encrypted.unoptimized.vcdiff",
+          "encrypted": {
+            "url": "https://github.com/Felix-Chaos/AS-RTX-Patch-Library/releases/download/patch-library/as-1-13-0-p1-1-unoptimized-encrypted.vcdiff",
+            "sha256": "e070bd9c5d7cdd34cd063aef86187e5331df08edb2364cab8908569114ca70ff",
+            "size": 86790351
           }
         }
       ]
